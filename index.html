@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estaca Joinville Norte</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      .font-serif { font-family: 'Fraunces', Georgia, serif; }
+      .noscroll::-webkit-scrollbar { display: none; }
+      .noscroll { scrollbar-width: none; }
+    </style>
+  </head>
+  <body class="bg-[#f2f4f8] text-slate-800" style="font-family: 'Inter', system-ui, sans-serif;">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo } = React;
+
+      /* =====================================================================
+         CONFIGURAÇÃO — edite apenas este bloco se precisar
+         ===================================================================== */
+      const CONFIG = {
+        CALENDAR_ID: "ejoinvillenorte@gmail.com",
+        API_KEY: "AIzaSyDZGeLt50dQD-Pva-B4zuuckTCjJiT6AO8",
+        ICAL_URL: "https://calendar.google.com/calendar/ical/ejoinvillenorte%40gmail.com/public/basic.ics",
+        INSTAGRAM_URL: "https://www.instagram.com/estacajoinvillenorte/",
+        INSTAGRAM_HANDLE: "@estacajoinvillenorte",
+        TIMEZONE: "America/Sao_Paulo",
+        CAPELAS_URL: "https://www.google.com/maps/search/?api=1&query=Igreja+de+Jesus+Cristo+Joinville+SC",
+        UNIDADES: [
+          { nome: "Ala Joinville 1", horario: "Domingo, 9h", endereco: "Joinville - SC" },
+          { nome: "Ala Joinville 2", horario: "Domingo, 11h", endereco: "Joinville - SC" },
+          { nome: "Ala Aventureiro", horario: "Domingo, 9h", endereco: "Aventureiro, Joinville - SC" },
+          { nome: "Ala Boa Vista", horario: "Domingo, 11h", endereco: "Boa Vista, Joinville - SC" },
+          { nome: "Ala Iririú", horario: "Domingo, 9h", endereco: "Iririú, Joinville - SC" },
+          { nome: "Ala Guaratuba", horario: "Domingo, 11h", endereco: "Guaratuba, Joinville - SC" },
+          { nome: "Ramo Itapoá", horario: "Domingo, 10h", endereco: "Itapoá - SC" },
+        ],
+      };
+
+      /* Ícones simples */
+      const Icon = ({ children, size = 16, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          {children}
+        </svg>
+      );
+      const Instagram = (p) => <Icon {...p}><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></Icon>;
+      const MapPin = (p) => <Icon {...p}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></Icon>;
+      const Calendar = (p) => <Icon {...p}><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></Icon>;
+      const Clock = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>;
+      const Search = (p) => <Icon {...p}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></Icon>;
+      const Share2 = (p) => <Icon {...p}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></Icon>;
+      const BellPlus = (p) => <Icon {...p}><path d="M19.3 14.8C20.1 16.4 21 17 21 17H3s3-2 3-9c0-3.3 2.7-6 6-6 1 0 1.9.2 2.8.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M15 8h6"/><path d="M18 5v6"/></Icon>;
+      const X = (p) => <Icon {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>;
+      const ChevronDown = (p) => <Icon {...p}><path d="m6 9 6 6 6-6"/></Icon>;
+      const Repeat = (p) => <Icon {...p}><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></Icon>;
+      const CalendarSync = (p) => <Icon {...p}><path d="M11 10v4h4"/><path d="m11 14 1.535-1.605a5 5 0 0 1 8 1.5"/><path d="M16 2v4"/><path d="m21 18-1.535 1.605a5 5 0 0 1-8-1.5"/><path d="M21 22v-4h-4"/><path d="M21 8.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4.3"/><path d="M3 10h4"/><path d="M8 2v4"/></Icon>;
+      const Info = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></Icon>;
+      const Loader2 = (p) => <Icon {...p}><path d="M21 12a9 9 0 1 1-6.219-8.56"/></Icon>;
+
+      const ORGS = {
+        "Destaque": { label: "Destaque", cls: "bg-amber-100 text-amber-800" },
+        "Geral": { label: "Geral", cls: "bg-slate-200 text-slate-700" },
+        "Jovens": { label: "Jovens", cls: "bg-sky-100 text-sky-800" },
+        "JAS": { label: "JAS", cls: "bg-indigo-100 text-indigo-800" },
+        "Soc. de Socorro": { label: "Soc. de Socorro", cls: "bg-rose-100 text-rose-800" },
+        "Primária": { label: "Primária", cls: "bg-emerald-100 text-emerald-800" },
+        "Liderança": { label: "Liderança", cls: "bg-stone-300 text-stone-800" },
+      };
+      const TABS = ["Todos", "Geral", "Jovens", "JAS", "Soc. de Socorro", "Primária", "Liderança"];
+
+      const fmt = (d, opts) => new Intl.DateTimeFormat("pt-BR", { timeZone: CONFIG.TIMEZONE, ...opts }).format(d);
+      const ymd = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: CONFIG.TIMEZONE }).format(d);
+      const dayDiff = (d, now = new Date()) =>
+        Math.round((Date.parse(ymd(d) + "T00:00:00Z") - Date.parse(ymd(now) + "T00:00:00Z")) / 864e5);
+      const localDate = (s) => new Date(`${s}T12:00:00-03:00`);
+
+      function parseEvent(e) {
+        const allDay = !!e.start?.date;
+        const start = allDay ? localDate(e.start.date) : new Date(e.start.dateTime);
+        const end = allDay ? new Date(localDate(e.end?.date || e.start.date).getTime() - 1) : new Date(e.end?.dateTime || e.start.dateTime);
+        const raw = (e.summary || "Sem título").trim();
+        const m = raw.match(/^\s*\[([^\]]+)\]\s*/);
+        const foundKey = m ? Object.keys(ORGS).find((k) => k.toLowerCase() === m[1].trim().toLowerCase()) : null;
+        return {
+          id: e.id, allDay, start, end, tag: foundKey || null,
+          title: m ? raw.replace(m[0], "").trim() : raw,
+          description: e.description || "", location: e.location || "",
+          recurring: !!e.recurringEventId,
+        };
+      }
+
+      const timeLabel = (ev) => (ev.allDay ? "Dia inteiro" : fmt(ev.start, { hour: "2-digit", minute: "2-digit" }).replace(":00", "h").replace(":", "h"));
+
+      function proximity(ev) {
+        const n = dayDiff(ev.start);
+        if (n <= 0) return { text: "HOJE", kind: "today" };
+        if (n === 1) return { text: "AMANHÃ", kind: "soon" };
+        if (n <= 7) return { text: "NESTA SEMANA", kind: "week" };
+        return { text: `Em ${n} dias`, kind: "far" };
+      }
+
+      function gcalLink(ev) {
+        const z = (d) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
+        const dates = ev.allDay
+          ? `${ymd(ev.start).replace(/-/g, "")}/${ymd(new Date(ev.start.getTime() + 864e5)).replace(/-/g, "")}`
+          : `${z(ev.start)}/${z(ev.end > ev.start ? ev.end : new Date(ev.start.getTime() + 36e5))}`;
+        const p = new URLSearchParams({
+          action: "TEMPLATE", text: `${ev.tag ? `[${ev.tag}] ` : ""}${ev.title}`, dates,
+          details: ev.description, location: ev.location, ctz: CONFIG.TIMEZONE,
+        });
+        return `https://calendar.google.com/calendar/render?${p}`;
+      }
+      const mapsLink = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+      const whatsLink = (ev) =>
+        `https://wa.me/?text=${encodeURIComponent(
+          `*${ev.title}*\n${fmt(ev.start, { weekday: "long", day: "numeric", month: "long" })} • ${timeLabel(ev)}${ev.location ? `\n📍 ${ev.location}` : ""}\n\nMais atividades: https://estacajoinvillenorte.com.br`
+        )}`;
+
+      function demoEvents() {
+        const at = (days, h, min = 0) => {
+          const [y, mo, d] = ymd(new Date(Date.now() + days * 864e5)).split("-");
+          return new Date(`${y}-${mo}-${d}T${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}:00-03:00`);
+        };
+        const mk = (id, days, h, tag, title, location, description, extra = {}) => {
+          const start = at(days, h);
+          return { id, start, end: new Date(start.getTime() + 72e5), allDay: false, tag, title, location, description, recurring: false, ...extra };
+        };
+        return [
+          mk("d1", 0, 19, "Jovens", "Momento de Integração – Noite de Jogo", "Capela da Ala Joinville 1, Joinville - SC", "Noite de jogos e atividade do Instituto. Traga um amigo!", { recurring: true }),
+          mk("d2", 1, 20, "Soc. de Socorro", "Noite de Serviço Compassivo", "Capela da Ala Boa Vista, Joinville - SC", "Confecção de kits de ajuda para famílias da comunidade."),
+          mk("d3", 4, 9, "Destaque", "Conferência de Estaca", "Centro de Estaca, Joinville - SC", "Sessão geral para todos os membros da estaca."),
+        ];
+      }
+
+      function Badge({ tag }) {
+        if (!tag || !ORGS[tag]) return null;
+        return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${ORGS[tag].cls}`}>{ORGS[tag].label}</span>;
+      }
+
+      function Prox({ ev, large }) {
+        const p = proximity(ev);
+        const base = `inline-flex items-center rounded-full font-bold ${large ? "px-3 py-1 text-sm" : "px-2.5 py-0.5 text-[11px]"}`;
+        if (p.kind === "today")
+          return (
+            <span className={`${base} bg-amber-400 text-[#0b1a33]`}>
+              <span className="relative mr-1.5 flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0b1a33] opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#0b1a33]" />
+              </span>
+              {p.text}
+            </span>
+          );
+        if (p.kind === "soon") return <span className={`${base} bg-[#0b1a33] text-amber-300`}>{p.text}</span>;
+        if (p.kind === "week") return <span className={`${base} bg-amber-100 text-amber-800`}>{p.text}</span>;
+        return <span className={`${base} bg-slate-100 text-slate-600`}>{p.text}</span>;
+      }
+
+      function EventCard({ ev, onOpen }) {
+        const dia = fmt(ev.start, { day: "2-digit" });
+        const mes = fmt(ev.start, { month: "short" }).replace(".", "");
+        return (
+          <button onClick={() => onOpen(ev)} className="flex w-full gap-4 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-slate-200/70 transition active:scale-[0.99]">
+            <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-[#0b1a33] text-white">
+              <span className="text-2xl font-bold leading-none">{dia}</span>
+              <span className="mt-1 text-xs capitalize text-amber-300">{mes}</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge tag={ev.tag} /><Prox ev={ev} />
+                {ev.recurring && <span className="inline-flex items-center gap-1 text-[11px] text-slate-500"><Repeat size={11} />Recorrente</span>}
+              </div>
+              <h3 className="mt-1.5 font-serif text-lg font-semibold leading-snug text-[#0b1a33]">{ev.title}</h3>
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600"><Clock size={14} />{timeLabel(ev)}</p>
+              {ev.location && <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-slate-600"><MapPin size={14} className="shrink-0" /><span className="truncate">{ev.location}</span></p>}
+            </div>
+          </button>
+        );
+      }
+
+      function Modal({ ev, onClose }) {
+        useEffect(() => {
+          const k = (e) => e.key === "Escape" && onClose();
+          window.addEventListener("keydown", k);
+          return () => window.removeEventListener("keydown", k);
+        }, [onClose]);
+        return (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b1a33]/60 sm:items-center" onClick={onClose}>
+            <div onClick={(e) => e.stopPropagation()} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#f7f8fa] p-6 sm:rounded-3xl">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5"><Badge tag={ev.tag} /><Prox ev={ev} large /></div>
+                <button onClick={onClose} className="rounded-full bg-white p-2 text-slate-600 shadow-sm"><X size={18} /></button>
+              </div>
+              <h2 className="mt-3 font-serif text-2xl font-semibold text-[#0b1a33]">{ev.title}</h2>
+              <p className="mt-3 flex items-center gap-2 text-slate-700"><Calendar size={16} />{fmt(ev.start, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+              <p className="mt-1 flex items-center gap-2 text-slate-700"><Clock size={16} />{timeLabel(ev)}</p>
+              {ev.location && (
+                <a href={mapsLink(ev.location)} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-2 text-[#0b1a33] underline decoration-amber-400 underline-offset-4"><MapPin size={16} />{ev.location}</a>
+              )}
+              {ev.description && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-700" dangerouslySetInnerHTML={{ __html: ev.description.replace(/<(?!\/?(br|a|b|i|strong|em)\b)[^>]*>/gi, "") }} />}
+              <div className="mt-6 grid gap-2 sm:grid-cols-2">
+                <a href={gcalLink(ev)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-[#0b1a33] px-4 py-3 font-semibold text-white"><BellPlus size={18} />Lembrar-me</a>
+                <a href={whatsLink(ev)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white"><Share2 size={18} />Compartilhar</a>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      function Hero({ ev, onOpen }) {
+        const n = dayDiff(ev.start);
+        const countdown = n <= 0 ? "É hoje!" : n === 1 ? "Falta 1 dia" : `Faltam ${n} dias`;
+        return (
+          <section className="rounded-3xl bg-gradient-to-br from-[#0b1a33] via-[#12284d] to-[#1b3a6b] p-6 text-white shadow-xl">
+            <div className="flex items-center justify-between">
+              <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300">{ev.tag === "Destaque" ? "Em destaque" : "Próximo grande evento"}</span>
+              <span className="text-lg font-bold text-amber-300">{countdown}</span>
+            </div>
+            <h2 className="mt-4 font-serif text-3xl font-semibold leading-tight">{ev.title}</h2>
+            <div className="mt-4 space-y-1.5 text-sm text-slate-200">
+              <p className="flex items-center gap-2"><Calendar size={16} className="text-amber-300" /><span className="capitalize">{fmt(ev.start, { weekday: "long", day: "numeric", month: "long" })}</span></p>
+              <p className="flex items-center gap-2"><Clock size={16} className="text-amber-300" />{timeLabel(ev)}</p>
+              {ev.location && <a href={mapsLink(ev.location)} target="_blank" rel="noreferrer" className="flex items-center gap-2 underline decoration-amber-300/60 underline-offset-4"><MapPin size={16} className="text-amber-300" />{ev.location}</a>}
+            </div>
+            <div className="mt-5 flex gap-2">
+              <button onClick={() => onOpen(ev)} className="flex-1 rounded-xl bg-amber-400 px-4 py-3 font-semibold text-[#0b1a33]">Ver detalhes</button>
+              <a href={whatsLink(ev)} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 font-semibold ring-1 ring-white/25"><Share2 size={18} />WhatsApp</a>
+            </div>
+          </section>
+        );
+      }
+
+      function Unidades() {
+        const [open, setOpen] = useState(null);
+        return (
+          <section className="rounded-3xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
+            <h2 className="px-4 pb-1 pt-4 font-serif text-xl font-semibold text-[#0b1a33]">Alas e ramos da estaca</h2>
+            {CONFIG.UNIDADES.map((u, i) => (
+              <div key={u.nome} className="border-t border-slate-100 first:border-0">
+                <button onClick={() => setOpen(open === i ? null : i)} className="flex w-full items-center justify-between px-4 py-3.5 text-left font-medium text-[#0b1a33]">
+                  {u.nome}
+                  <ChevronDown size={18} className={`text-amber-600 transition-transform ${open === i ? "rotate-180" : ""}`} />
+                </button>
+                {open === i && (
+                  <div className="space-y-2 px-4 pb-4 text-sm text-slate-600">
+                    <p className="flex items-center gap-2"><Clock size={14} />Reunião sacramental: {u.horario}</p>
+                    <p className="flex items-center gap-2"><MapPin size={14} />{u.endereco}</p>
+                    <a href={mapsLink(`${u.nome} Igreja de Jesus Cristo ${u.endereco}`)} target="_blank" rel="noreferrer" className="inline-flex rounded-lg bg-[#0b1a33] px-3 py-2 font-semibold text-white">Abrir no Google Maps</a>
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
+        );
+      }
+
+      function App() {
+        const [events, setEvents] = useState([]);
+        const [loading, setLoading] = useState(true);
+        const [demo, setDemo] = useState(false);
+        const [error, setError] = useState("");
+        const [tab, setTab] = useState("Todos");
+        const [q, setQ] = useState("");
+        const [sel, setSel] = useState(null);
+
+        useEffect(() => {
+          const key = (CONFIG.API_KEY || "").trim();
+          if (!key || key === "COLE_SUA_API_KEY_AQUI") {
+            setDemo(true); setEvents(demoEvents()); setLoading(false); return;
+          }
+          const now = new Date();
+          const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CONFIG.CALENDAR_ID)}/events?key=${CONFIG.API_KEY}&singleEvents=true&orderBy=startTime&timeMin=${now.toISOString()}&maxResults=150`;
+          fetch(url)
+            .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then((d) => setEvents((d.items || []).filter((e) => e.status !== "cancelled" && e.start).map(parseEvent)))
+            .catch(() => { setError("Mostrando eventos de exemplo (a agenda real ativa assim que publicar no domínio)."); setDemo(true); setEvents(demoEvents()); })
+            .finally(() => setLoading(false));
+        }, []);
+
+        const upcoming = useMemo(() => {
+          const now = new Date();
+          const alive = events.filter((e) => (e.allDay ? dayDiff(e.start, now) >= 0 : e.end >= now)).sort((a, b) => a.start - b.start);
+          const seen = new Map();
+          const out = [];
+          for (const e of alive) {
+            const k = e.title.toLowerCase();
+            if (seen.has(k)) { seen.get(k).recurring = true; continue; }
+            const copy = { ...e }; seen.set(k, copy); out.push(copy);
+          }
+          return out;
+        }, [events]);
+
+        const list = useMemo(() => {
+          const term = q.trim().toLowerCase();
+          return upcoming.filter((e) => {
+            if (tab === "Todos" ? e.tag === "Liderança" : e.tag !== tab) return false;
+            return !term || `${e.title} ${e.location} ${e.description}`.toLowerCase().includes(term);
+          });
+        }, [upcoming, tab, q]);
+
+        const hero = useMemo(() => {
+          const pub = upcoming.filter((e) => e.tag !== "Liderança");
+          return pub.find((e) => e.tag === "Destaque") || pub.find((e) => e.tag === "Geral") || pub[0];
+        }, [upcoming]);
+
+        return (
+          <div className="min-h-screen">
+            {demo && (
+              <div className="flex items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-center text-xs text-amber-900">
+                <Info size={14} className="shrink-0" />{error}
+              </div>
+            )}
+
+            <main className="mx-auto max-w-xl space-y-6 px-4 pb-12 pt-8">
+              <header className="text-center">
+                <h1 className="font-serif text-4xl font-semibold tracking-tight text-[#0b1a33]">Estaca Joinville Norte</h1>
+                <p className="mx-auto mt-2 max-w-xs text-slate-600">Próximas atividades, conferências e novidades da estaca</p>
+                <div className="mt-4 flex justify-center gap-2">
+                  <a href={CONFIG.INSTAGRAM_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full bg-[#0b1a33] px-4 py-2.5 text-sm font-semibold text-white"><Instagram size={16} />Instagram</a>
+                  <a href={CONFIG.CAPELAS_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-[#0b1a33] ring-1 ring-slate-300"><MapPin size={16} />Localização das capelas</a>
+                </div>
+              </header>
+
+              {loading ? (
+                <div className="flex justify-center py-16 text-[#0b1a33]"><Loader2 className="animate-spin" /></div>
+              ) : (
+                <>
+                  {hero && <Hero ev={hero} onOpen={setSel} />}
+
+                  <a href={CONFIG.ICAL_URL} className="flex items-center justify-center gap-2 rounded-2xl bg-amber-400 px-5 py-4 text-center font-bold text-[#0b1a33] shadow-md">
+                    <CalendarSync size={20} />Sincronizar Agenda Completa no Celular
+                  </a>
+
+                  <section>
+                    <h2 className="mb-3 font-serif text-2xl font-semibold text-[#0b1a33]">Próximos eventos</h2>
+                    <div className="relative">
+                      <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por palavra-chave" className="w-full rounded-xl border-0 bg-white py-3 pl-10 pr-4 text-sm ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                    </div>
+                    <div className="noscroll -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+                      {TABS.map((t) => (
+                        <button key={t} onClick={() => setTab(t)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t ? "bg-[#0b1a33] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{t}</button>
+                      ))}
+                    </div>
+                    <div className="mt-4 space-y-3">
+                      {list.length === 0 ? (
+                        <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">Nenhum evento encontrado. Tente outra aba ou outra palavra.</p>
+                      ) : list.map((e) => <EventCard key={e.id} ev={e} onOpen={setSel} />)}
+                    </div>
+                  </section>
+
+                  <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#12284d] to-[#0b1a33] p-6 text-white">
+                    <Instagram className="text-amber-300" />
+                    <h2 className="mt-3 font-serif text-2xl font-semibold">Acompanhe a estaca no Instagram</h2>
+                    <p className="mt-1 text-sm text-slate-300">Fotos, stories e avisos em {CONFIG.INSTAGRAM_HANDLE}.</p>
+                    <a href={CONFIG.INSTAGRAM_URL} target="_blank" rel="noreferrer" className="mt-4 inline-flex rounded-xl bg-amber-400 px-5 py-3 font-semibold text-[#0b1a33]">Abrir o Instagram</a>
+                  </section>
+
+                  <Unidades />
+                </>
+              )}
+
+              <footer className="pt-4 text-center text-xs leading-relaxed text-slate-500">
+                Site informativo mantido localmente pela Estaca Joinville Norte. Este não é um site oficial de A Igreja de Jesus Cristo dos Santos dos Últimos Dias.
+              </footer>
+            </main>
+
+            {sel && <Modal ev={sel} onClose={() => setSel(null)} />}
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>
